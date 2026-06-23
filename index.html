@@ -1,0 +1,1786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EOQ Model Calculator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0C0F1A;
+    --surface: #131726;
+    --surface2: #1A1F32;
+    --surface3: #1F2540;
+    --ink: #EEF0F8;
+    --muted: #7B82A6;
+    --rule: #252B45;
+    --accent: #6C63FF;
+    --accent-lt: rgba(108,99,255,0.12);
+    --accent-glow: rgba(108,99,255,0.25);
+    --green: #10D3A0;
+    --green-lt: rgba(16,211,160,0.1);
+    --amber: #F59E0B;
+    --amber-lt: rgba(245,158,11,0.1);
+    --red: #F4617A;
+    --red-lt: rgba(244,97,122,0.1);
+    --violet: #A78BFA;
+    --violet-lt: rgba(167,139,250,0.1);
+    --cyan: #22D3EE;
+    --cyan-lt: rgba(34,211,238,0.1);
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Space Grotesk', sans-serif;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    min-height: 100vh;
+    padding: 2.5rem 1.25rem 5rem;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(108,99,255,0.15) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 30% at 90% 60%, rgba(16,211,160,0.06) 0%, transparent 60%);
+  }
+
+  .page { max-width: 760px; margin: 0 auto; }
+
+  /* ── Header ── */
+  header {
+    margin-bottom: 2.5rem;
+    padding: 2rem 0 1.5rem;
+    border-bottom: 1px solid var(--rule);
+    position: relative;
+  }
+  header::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--green), var(--cyan));
+    border-radius: 2px;
+  }
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .eyebrow::before {
+    content: '◆';
+    font-size: 0.5rem;
+    color: var(--green);
+  }
+  h1 {
+    font-size: clamp(2rem, 5.5vw, 3rem);
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    color: var(--ink);
+  }
+  h1 span {
+    background: linear-gradient(135deg, var(--accent) 0%, var(--cyan) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .subtitle {
+    margin-top: 0.75rem;
+    font-size: 0.9rem;
+    color: var(--muted);
+    font-weight: 400;
+    line-height: 1.5;
+  }
+
+  /* ── Model Selector ── */
+  .model-selector { margin-bottom: 2rem; }
+  .model-selector label {
+    font-family: var(--mono);
+    font-size: 0.63rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: block;
+    margin-bottom: 0.6rem;
+  }
+  .model-selector select {
+    font-family: var(--sans);
+    font-size: 0.9rem;
+    font-weight: 600;
+    padding: 0.75rem 3rem 0.75rem 1.1rem;
+    border: 1.5px solid var(--rule);
+    border-radius: var(--radius-sm);
+    background: var(--surface2);
+    color: var(--ink);
+    appearance: none;
+    cursor: pointer;
+    outline: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236C63FF' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 1rem center;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    min-width: 340px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.3);
+  }
+  .model-selector select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-glow), 0 2px 12px rgba(0,0,0,0.3);
+  }
+  .model-selector select option { background: #1A1F32; }
+
+  /* ── Formula Banner ── */
+  .formula-banner {
+    background: linear-gradient(135deg, #1A1042 0%, #0E1730 100%);
+    border: 1px solid rgba(108,99,255,0.4);
+    border-radius: var(--radius);
+    padding: 1.1rem 1.4rem;
+    margin-bottom: 2rem;
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    flex-wrap: wrap;
+    box-shadow: 0 4px 24px rgba(108,99,255,0.15), inset 0 1px 0 rgba(255,255,255,0.05);
+  }
+  .formula-label {
+    font-family: var(--mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    flex-shrink: 0;
+    background: var(--accent-lt);
+    padding: 0.25rem 0.6rem;
+    border-radius: 4px;
+    border: 1px solid rgba(108,99,255,0.3);
+  }
+  .formula-eq {
+    font-family: var(--mono);
+    font-size: 1rem;
+    letter-spacing: 0.05em;
+    color: #C4C8E8;
+  }
+  .formula-eq em { color: var(--cyan); font-style: normal; font-weight: 700; }
+
+  /* ── Per-Model Identity ──
+     Each model gets its own accent personality via scoped CSS variables.
+     No JS-bound classes/IDs touched — purely decorative overrides + a badge. */
+  #model-basic        { --m-accent: #6C63FF; --m-accent2: #22D3EE; --m-glow: rgba(108,99,255,0.18); --m-tint: rgba(108,99,255,0.10); }
+  #model-multiproduct { --m-accent: #10D3A0; --m-accent2: #6C63FF; --m-glow: rgba(16,211,160,0.16);  --m-tint: rgba(16,211,160,0.08); }
+  #model-joint         { --m-accent: #F59E0B; --m-accent2: #F4617A; --m-glow: rgba(245,158,11,0.16);  --m-tint: rgba(245,158,11,0.08); }
+  #model-subset        { --m-accent: #A78BFA; --m-accent2: #22D3EE; --m-glow: rgba(167,139,250,0.18); --m-tint: rgba(167,139,250,0.09); }
+
+  .model-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-family: var(--mono);
+    font-size: 0.63rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--m-accent, var(--accent));
+    margin-bottom: 1rem;
+  }
+  .model-badge .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--m-accent, var(--accent));
+    box-shadow: 0 0 10px var(--m-glow, var(--accent-glow));
+    flex-shrink: 0;
+  }
+  .model-badge .line {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--m-accent, var(--accent)), transparent);
+    opacity: 0.4;
+  }
+
+  #model-basic .formula-banner,
+  #model-multiproduct .formula-banner,
+  #model-joint .formula-banner,
+  #model-subset .formula-banner {
+    background: linear-gradient(135deg, color-mix(in srgb, var(--m-accent) 14%, #0E1730) 0%, #0B0E1C 100%);
+    border-color: color-mix(in srgb, var(--m-accent) 45%, transparent);
+    box-shadow: 0 4px 28px var(--m-glow), inset 0 1px 0 rgba(255,255,255,0.05);
+  }
+  #model-basic .formula-label,
+  #model-multiproduct .formula-label,
+  #model-joint .formula-label,
+  #model-subset .formula-label {
+    color: var(--m-accent);
+    background: var(--m-tint);
+    border-color: color-mix(in srgb, var(--m-accent) 40%, transparent);
+  }
+  #model-basic .formula-eq em,
+  #model-multiproduct .formula-eq em,
+  #model-joint .formula-eq em,
+  #model-subset .formula-eq em { color: var(--m-accent2); }
+
+  #model-basic .card-title::before,
+  #model-multiproduct .card-title::before,
+  #model-joint .card-title::before,
+  #model-subset .card-title::before { background: var(--m-accent); }
+
+  #model-basic .btn-primary,
+  #model-multiproduct .btn-primary,
+  #model-joint .btn-primary,
+  #model-subset .btn-primary {
+    background: linear-gradient(135deg, var(--m-accent) 0%, color-mix(in srgb, var(--m-accent) 70%, #000) 100%);
+    box-shadow: 0 4px 16px var(--m-glow);
+  }
+  #model-basic .btn-primary:hover,
+  #model-multiproduct .btn-primary:hover,
+  #model-joint .btn-primary:hover,
+  #model-subset .btn-primary:hover { box-shadow: 0 6px 22px var(--m-glow); }
+
+  #model-basic .product-row:hover,
+  #model-multiproduct .product-row:hover,
+  #model-joint .product-row:hover,
+  #model-subset .product-row:hover { border-color: color-mix(in srgb, var(--m-accent) 45%, transparent); }
+
+  #model-basic .product-tag,
+  #model-multiproduct .product-tag,
+  #model-joint .product-tag,
+  #model-subset .product-tag {
+    color: var(--m-accent);
+    background: var(--m-tint);
+    border-color: color-mix(in srgb, var(--m-accent) 35%, transparent);
+  }
+
+  #model-basic .field input:focus,
+  #model-multiproduct .field input:focus,
+  #model-joint .field input:focus,
+  #model-subset .field input:focus {
+    border-color: var(--m-accent);
+    box-shadow: 0 0 0 3px var(--m-glow);
+  }
+
+  #model-basic .eoq-hero,
+  #model-multiproduct .eoq-hero,
+  #model-joint .eoq-hero,
+  #model-subset .eoq-hero {
+    background: linear-gradient(135deg, var(--m-glow) 0%, rgba(34,211,238,0.06) 100%);
+    border-color: color-mix(in srgb, var(--m-accent) 50%, transparent);
+    box-shadow: 0 0 44px var(--m-glow);
+  }
+  #model-basic .eoq-value,
+  #model-multiproduct .eoq-value,
+  #model-joint .eoq-value,
+  #model-subset .eoq-value {
+    background: linear-gradient(135deg, var(--m-accent) 0%, var(--m-accent2) 100%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  #model-basic .eoq-label,
+  #model-multiproduct .eoq-label,
+  #model-joint .eoq-label,
+  #model-subset .eoq-label { color: var(--m-accent); }
+
+  #model-basic .deriv-table .val,
+  #model-multiproduct .deriv-table .val,
+  #model-joint .deriv-table .val,
+  #model-subset .deriv-table .val { color: var(--m-accent2); }
+  #model-basic .deriv-table .formula-cell,
+  #model-multiproduct .deriv-table .formula-cell,
+  #model-joint .deriv-table .formula-cell,
+  #model-subset .deriv-table .formula-cell { color: var(--m-accent); opacity: 0.85; }
+
+  #model-basic .btn-add,
+  #model-multiproduct .btn-add,
+  #model-joint .btn-add,
+  #model-subset .btn-add {
+    background: var(--m-tint);
+    color: var(--m-accent);
+    border-color: color-mix(in srgb, var(--m-accent) 38%, transparent);
+  }
+  #model-basic .btn-add:hover,
+  #model-multiproduct .btn-add:hover,
+  #model-joint .btn-add:hover,
+  #model-subset .btn-add:hover { background: color-mix(in srgb, var(--m-accent) 22%, transparent); }
+
+  #model-basic .mp-results-table .highlight,
+  #model-multiproduct .mp-results-table .highlight,
+  #model-joint .mp-results-table .highlight,
+  #model-subset .mp-results-table .highlight { color: var(--m-accent2); }
+
+  /* ── Card ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    padding: 1.6rem;
+    margin-bottom: 1.25rem;
+    box-shadow: 0 2px 16px rgba(0,0,0,0.25);
+    transition: box-shadow 0.2s;
+  }
+  .card:hover { box-shadow: 0 4px 24px rgba(0,0,0,0.35); }
+  .card-title {
+    font-family: var(--mono);
+    font-size: 0.63rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 1.35rem;
+    padding-bottom: 0.85rem;
+    border-bottom: 1px solid var(--rule);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .card-title::before {
+    content: '';
+    display: inline-block;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+  }
+
+  /* ── Input Grid ── */
+  .input-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem; }
+  @media (max-width: 480px) { .input-grid { grid-template-columns: 1fr; } .model-selector select { min-width: 100%; } }
+  .field { display: flex; flex-direction: column; gap: 0.4rem; }
+  .field label { font-size: 0.8rem; font-weight: 600; color: var(--ink); letter-spacing: -0.01em; }
+  .field .hint { font-size: 0.67rem; color: var(--muted); font-family: var(--mono); }
+  .field input {
+    font-family: var(--mono);
+    font-size: 0.92rem;
+    padding: 0.65rem 0.85rem;
+    border: 1.5px solid var(--rule);
+    border-radius: var(--radius-sm);
+    background: var(--surface2);
+    color: var(--ink);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    width: 100%;
+  }
+  .field input::placeholder { color: #3D4568; }
+  .field input:focus {
+    border-color: var(--accent);
+    background: var(--surface3);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+  .field input.error {
+    border-color: var(--red);
+    box-shadow: 0 0 0 3px rgba(244,97,122,0.15);
+  }
+  .err-msg {
+    font-size: 0.7rem;
+    color: var(--red);
+    margin-top: 0.15rem;
+    display: none;
+    font-family: var(--mono);
+  }
+
+  /* ── Buttons ── */
+  .btn-row { margin-top: 1.35rem; display: flex; gap: 0.75rem; flex-wrap: wrap; }
+  button {
+    font-family: var(--sans);
+    font-size: 0.85rem;
+    font-weight: 600;
+    padding: 0.65rem 1.5rem;
+    border-radius: var(--radius-sm);
+    border: none;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s, box-shadow 0.2s;
+    letter-spacing: -0.01em;
+  }
+  button:active { transform: scale(0.97); }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent) 0%, #5B52E8 100%);
+    color: #fff;
+    box-shadow: 0 4px 16px rgba(108,99,255,0.35);
+  }
+  .btn-primary:hover {
+    opacity: 0.92;
+    box-shadow: 0 6px 20px rgba(108,99,255,0.5);
+  }
+  .btn-ghost {
+    background: var(--surface2);
+    color: var(--muted);
+    border: 1.5px solid var(--rule);
+  }
+  .btn-ghost:hover { border-color: var(--muted); color: var(--ink); }
+  .btn-add {
+    background: var(--green-lt);
+    color: var(--green);
+    border: 1.5px solid rgba(16,211,160,0.3);
+    font-size: 0.8rem;
+    padding: 0.5rem 1.1rem;
+  }
+  .btn-add:hover { background: rgba(16,211,160,0.18); }
+  .btn-remove {
+    background: var(--red-lt);
+    color: var(--red);
+    border: 1.5px solid rgba(244,97,122,0.3);
+    font-size: 0.75rem;
+    padding: 0.35rem 0.75rem;
+    border-radius: 6px;
+  }
+
+  /* ── Results ── */
+  #results { display: none; }
+  .eoq-hero {
+    background: linear-gradient(135deg, rgba(108,99,255,0.18) 0%, rgba(34,211,238,0.08) 100%);
+    border: 1.5px solid rgba(108,99,255,0.45);
+    border-radius: var(--radius);
+    padding: 1.5rem 1.75rem;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: baseline;
+    gap: 0.9rem;
+    flex-wrap: wrap;
+    box-shadow: 0 0 40px rgba(108,99,255,0.12);
+    position: relative;
+    overflow: hidden;
+  }
+  .eoq-hero::after {
+    content: '✦';
+    position: absolute;
+    right: 1.5rem;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 2rem;
+    color: rgba(108,99,255,0.12);
+    pointer-events: none;
+  }
+  .eoq-label {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    width: 100%;
+  }
+  .eoq-value {
+    font-family: var(--mono);
+    font-size: 2.6rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--cyan) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+  .eoq-unit { font-family: var(--mono); font-size: 0.8rem; color: var(--muted); }
+
+  /* ── Metrics ── */
+  .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.8rem; margin-bottom: 1rem; }
+  @media (max-width: 480px) { .metrics { grid-template-columns: 1fr 1fr; } }
+  .metric {
+    border-radius: var(--radius-sm);
+    padding: 1rem 1.1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    border: 1px solid transparent;
+    transition: transform 0.15s;
+  }
+  .metric:hover { transform: translateY(-2px); }
+  .metric.ordering { background: var(--amber-lt); border-color: rgba(245,158,11,0.2); }
+  .metric.holding  { background: var(--green-lt);  border-color: rgba(16,211,160,0.2); }
+  .metric.total    { background: var(--red-lt);    border-color: rgba(244,97,122,0.2); }
+  .metric.orders   { background: var(--accent-lt); border-color: rgba(108,99,255,0.2); }
+  .metric.cycle    { background: var(--violet-lt); border-color: rgba(167,139,250,0.2); }
+  .metric.reorder  { background: var(--cyan-lt);   border-color: rgba(34,211,238,0.2); }
+  .metric-label { font-family: var(--mono); font-size: 0.58rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+  .metric-value { font-family: var(--mono); font-size: 1.1rem; font-weight: 700; color: var(--ink); }
+  .metric-sub { font-size: 0.65rem; color: var(--muted); font-family: var(--mono); }
+
+  /* ── Derivation Table ── */
+  .deriv-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+  .deriv-table th {
+    font-family: var(--mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-align: left;
+    padding: 0.55rem 0.85rem;
+    border-bottom: 1px solid var(--rule);
+    background: var(--surface2);
+  }
+  .deriv-table th:first-child { border-radius: var(--radius-sm) 0 0 0; }
+  .deriv-table th:last-child  { border-radius: 0 var(--radius-sm) 0 0; }
+  .deriv-table td { padding: 0.6rem 0.85rem; border-bottom: 1px solid var(--rule); vertical-align: middle; }
+  .deriv-table tr:last-child td { border-bottom: none; }
+  .deriv-table tr:hover td { background: var(--surface2); }
+  .deriv-table .tag { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); }
+  .deriv-table .val { font-family: var(--mono); font-weight: 700; color: var(--cyan); }
+  .deriv-table .formula-cell { font-family: var(--mono); font-size: 0.7rem; color: var(--violet); }
+
+  /* ── Multi-product product rows ── */
+  .product-row {
+    background: var(--surface2);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-sm);
+    padding: 1.1rem;
+    margin-bottom: 0.8rem;
+    position: relative;
+    transition: border-color 0.2s;
+  }
+  .product-row:hover { border-color: rgba(108,99,255,0.35); }
+  .product-row-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem; }
+  .product-tag {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    background: var(--accent-lt);
+    padding: 0.25rem 0.65rem;
+    border-radius: 4px;
+    border: 1px solid rgba(108,99,255,0.25);
+  }
+  .product-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.8rem; }
+  @media (max-width: 560px) { .product-grid { grid-template-columns: 1fr 1fr; } }
+
+  /* ── Multi-product results table ── */
+  .mp-results-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+  .mp-results-table th {
+    font-family: var(--mono);
+    font-size: 0.58rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-align: right;
+    padding: 0.55rem 0.75rem;
+    border-bottom: 2px solid var(--rule);
+    background: var(--surface2);
+  }
+  .mp-results-table th:first-child { text-align: left; }
+  .mp-results-table td {
+    padding: 0.6rem 0.75rem;
+    border-bottom: 1px solid var(--rule);
+    text-align: right;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    transition: background 0.15s;
+  }
+  .mp-results-table tr:hover td { background: var(--surface2); }
+  .mp-results-table td:first-child { text-align: left; font-weight: 700; }
+  .mp-results-table tr:last-child td { border-bottom: none; background: var(--amber-lt); font-weight: 700; }
+  .mp-results-table .highlight { color: var(--cyan); font-weight: 700; }
+
+  canvas { width: 100% !important; }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--surface); }
+  ::-webkit-scrollbar-thumb { background: var(--rule); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+  /* ── Selection ── */
+  ::selection { background: var(--accent-glow); color: var(--ink); }
+
+  /* ── Animate results in ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  #results[style*="block"], #mp-results[style*="block"], #jt-results[style*="block"] {
+    animation: fadeUp 0.35s ease both;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <p class="eyebrow">Supply Chain Management · Inventory Models</p>
+    <h1>EOQ <span>Calculator</span></h1>
+    <p class="subtitle">Select a model, enter your parameters, and compute the optimal inventory policy.</p>
+  </header>
+
+  <!-- Model Dropdown -->
+  <div class="model-selector">
+    <label>Select Model</label>
+    <select id="modelSelect" onchange="switchModel()">
+      <option value="basic">Model 1 — Basic EOQ (Single Product)</option>
+      <option value="multiproduct">Model 2 — Independent Orders (Multi-Product)</option>
+      <option value="joint">Model 3 — Joint Orders (All Products Together)</option>
+      <option value="subset">Model 4 — Joint Orders (Selected Subset, Multipliers)</option>
+    </select>
+  </div>
+
+  <!-- ════════════════════════════════════
+       MODEL 1: Basic EOQ
+  ════════════════════════════════════ -->
+  <div id="model-basic">
+    <div class="model-badge"><span class="dot"></span>Model 01 · Single Product<span class="line"></span></div>
+    <div class="formula-banner" style="flex-direction:column; align-items:flex-start; gap:0.6rem;">
+      <div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;">
+        <span class="formula-label">EOQ</span>
+        <span class="formula-eq">EOQ = <em>√</em> ( 2 × <em>D</em> × <em>S</em> / <em>H</em> ), where <em>H</em> = <em>h</em> × <em>C</em></span>
+      </div>
+      <div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;">
+        <span class="formula-label">Total Cost</span>
+        <span class="formula-eq">TC = (D/EOQ) × S + (EOQ/2) × H</span>
+      </div>
+      <div style="font-size:0.72rem;color:#aaa;font-family:var(--mono);">D = annual demand &nbsp;|&nbsp; S = ordering cost per order &nbsp;|&nbsp; h = holding fraction &nbsp;|&nbsp; C = unit cost &nbsp;|&nbsp; H = annual holding cost per unit (h × C) &nbsp;|&nbsp; EOQ = economic order quantity &nbsp;|&nbsp; TC = total annual cost</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Input Parameters</div>
+      <div class="input-grid">
+        <div class="field">
+          <label>Annual Demand (D)</label>
+          <span class="hint">units / year</span>
+          <input type="number" id="demand" placeholder="e.g. 10000" min="0.01" step="any">
+          <span class="err-msg" id="err-demand">Enter a positive value.</span>
+        </div>
+        <div class="field">
+          <label>Ordering Cost (S)</label>
+          <span class="hint">₹ / order</span>
+          <input type="number" id="ordering" placeholder="e.g. 250" min="0.01" step="any">
+          <span class="err-msg" id="err-ordering">Enter a positive value.</span>
+        </div>
+        <div class="field">
+          <label>Holding Fraction (h)</label>
+          <span class="hint">fraction of unit cost / yr</span>
+          <input type="number" id="holding" placeholder="e.g. 0.2" min="0.0001" step="any">
+          <span class="err-msg" id="err-holding">Enter a positive value.</span>
+        </div>
+        <div class="field">
+          <label>Unit Cost (C)</label>
+          <span class="hint">₹ / unit</span>
+          <input type="number" id="price" placeholder="e.g. 50" min="0.01" step="any">
+          <span class="err-msg" id="err-price">Enter a positive value.</span>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn-primary" onclick="calcBasic()">Calculate EOQ</button>
+        <button class="btn-ghost" onclick="resetBasic()">Reset</button>
+      </div>
+    </div>
+
+    <div id="results">
+      <div class="eoq-hero">
+        <span class="eoq-label">Optimal Order Quantity</span>
+        <span class="eoq-value" id="eoq-val">—</span>
+        <span class="eoq-unit">units / order</span>
+      </div>
+      <div class="metrics">
+        <div class="metric ordering">
+          <span class="metric-label">Annual Ordering Cost</span>
+          <span class="metric-value" id="m-oc">—</span>
+          <span class="metric-sub">(D/Q) × S</span>
+        </div>
+        <div class="metric holding">
+          <span class="metric-label">Annual Holding Cost</span>
+          <span class="metric-value" id="m-hc">—</span>
+          <span class="metric-sub">(Q/2) × H</span>
+        </div>
+        <div class="metric total">
+          <span class="metric-label">Total Inventory Cost</span>
+          <span class="metric-value" id="m-tc">—</span>
+          <span class="metric-sub">OC + HC</span>
+        </div>
+        <div class="metric orders">
+          <span class="metric-label">No. of Orders/yr</span>
+          <span class="metric-value" id="m-no">—</span>
+          <span class="metric-sub">D / EOQ</span>
+        </div>
+        <div class="metric cycle">
+          <span class="metric-label">Cycle Time</span>
+          <span class="metric-value" id="m-ct">—</span>
+          <span class="metric-sub">EOQ / D × 365</span>
+        </div>
+        <div class="metric reorder">
+          <span class="metric-label">Avg. Inventory</span>
+          <span class="metric-value" id="m-ai">—</span>
+          <span class="metric-sub">EOQ / 2</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Step-by-Step Derivation</div>
+        <table class="deriv-table">
+          <thead><tr><th>Step</th><th>Item</th><th>Formula</th><th>Value</th></tr></thead>
+          <tbody id="deriv-body"></tbody>
+        </table>
+      </div>
+      <div class="card">
+        <div class="card-title">Cost vs. Order Quantity</div>
+        <canvas id="costChart" height="260"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════
+       MODEL 2: Multi-Product Independent
+  ════════════════════════════════════ -->
+  <div id="model-multiproduct" style="display:none;">
+    <div class="model-badge"><span class="dot"></span>Model 02 · Independent Orders<span class="line"></span></div>
+    <div class="formula-banner" style="flex-direction:column; align-items:flex-start; gap:0.6rem;">
+      <div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;">
+        <span class="formula-label">Optimal Lot Size</span>
+        <span class="formula-eq">Q*ᵢ = <em>√</em> [ 2Dᵢ(S + <em>sᵢ</em>) / hCᵢ ]</span>
+      </div>
+      <div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;">
+        <span class="formula-label">Optimal Frequency</span>
+        <span class="formula-eq">n*ᵢ = <em>√</em> [ hCᵢDᵢ / 2(S + <em>sᵢ</em>) ]</span>
+      </div>
+      <div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;">
+        <span class="formula-label">Total Cost</span>
+        <span class="formula-eq">TCᵢ = (Dᵢ/Q*ᵢ) × (S + sᵢ) + (Q*ᵢ/2) × hCᵢ</span>
+      </div>
+      <div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;">
+        <span class="formula-label">Total Cost (All Products)</span>
+        <span class="formula-eq">TC = Σ TCᵢ</span>
+      </div>
+      <div style="font-size:0.72rem;color:#aaa;font-family:var(--mono);">Dᵢ = annual demand of product i &nbsp;|&nbsp; sᵢ = product-specific order cost &nbsp;|&nbsp; S = fixed common order cost &nbsp;|&nbsp; hCᵢ = h × Cᵢ (h = common holding fraction, Cᵢ = unit cost) &nbsp;|&nbsp; Q*ᵢ = optimal order quantity of product i &nbsp;|&nbsp; n*ᵢ = optimal order frequency of product i</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Common Parameters</div>
+      <div class="input-grid" style="grid-template-columns:1fr 1fr 1fr;">
+        <div class="field">
+          <label>Fixed Ordering Cost (S)</label>
+          <span class="hint">₹ / order (common to all products)</span>
+          <input type="number" id="mp-S" placeholder="e.g. 500" min="0" step="any">
+          <span class="err-msg" id="err-mp-S">Enter a non-negative value.</span>
+        </div>
+        <div class="field">
+          <label>Holding Fraction (h)</label>
+          <span class="hint">fraction of unit cost / yr (common to all products)</span>
+          <input type="number" id="mp-h" placeholder="e.g. 0.2" min="0.0001" step="any">
+          <span class="err-msg" id="err-mp-h">Enter a positive value.</span>
+        </div>
+        <div class="field">
+          <label>&nbsp;</label>
+          <span class="hint">&nbsp;</span>
+          <div style="padding:0.55rem 0; font-size:0.78rem; color:var(--muted);">
+            Each product also has its own product-specific ordering cost (sᵢ) below.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Product Parameters</div>
+      <div id="product-rows"></div>
+      <div class="btn-row">
+        <button class="btn-add" onclick="addProduct()">+ Add Product</button>
+      </div>
+    </div>
+
+    <div class="btn-row" style="margin-bottom:1.5rem;">
+      <button class="btn-primary" onclick="calcMulti()">Calculate All Products</button>
+      <button class="btn-ghost" onclick="resetMulti()">Reset</button>
+    </div>
+
+    <div id="mp-results" style="display:none;">
+      <!-- Hero metrics -->
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.75rem;margin-bottom:1rem;">
+        <div class="metric ordering">
+          <span class="metric-label">Annual Ordering Cost</span>
+          <span class="metric-value" id="mp-oc-val">—</span>
+          <span class="metric-sub">Σ OCᵢ</span>
+        </div>
+        <div class="metric holding">
+          <span class="metric-label">Annual Holding Cost</span>
+          <span class="metric-value" id="mp-hc-val">—</span>
+          <span class="metric-sub">Σ HCᵢ</span>
+        </div>
+        <div class="metric total">
+          <span class="metric-label">Total Annual Cost (TC)</span>
+          <span class="metric-value" id="mp-tc-val">—</span>
+          <span class="metric-sub">OC + HC</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Results — Independent Ordering</div>
+        <div style="overflow-x:auto;">
+          <table class="mp-results-table">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Dᵢ</th>
+                <th>sᵢ</th>
+                <th>S+sᵢ</th>
+                <th>hCᵢ</th>
+                <th>Q*ᵢ (units)</th>
+                <th>n*ᵢ (orders/yr)</th>
+                <th>OC (₹)</th>
+                <th>HC (₹)</th>
+                <th>TC (₹)</th>
+              </tr>
+            </thead>
+            <tbody id="mp-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Step-by-Step Derivation</div>
+        <table class="deriv-table">
+          <thead id="mp-deriv-head"><tr><th>Item</th><th>Common</th></tr></thead>
+          <tbody id="mp-deriv-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════
+       MODEL 3: Joint Orders
+  ════════════════════════════════════ -->
+  <div id="model-joint" style="display:none;">
+    <div class="model-badge"><span class="dot"></span>Model 03 · Full Joint Orders<span class="line"></span></div>
+    <div class="formula-banner" style="flex-direction:column; align-items:flex-start; gap:0.6rem;">
+      <div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;">
+        <span class="formula-label">Optimal Frequency</span>
+        <span class="formula-eq">n* = <em>√</em> [ h·Σ(DᵢCᵢ) / 2·(S + Σsᵢ) ]</span>
+      </div>
+      <div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;">
+        <span class="formula-label">Total Annual Cost</span>
+        <span class="formula-eq">TC = (S + Σsᵢ)·n + h·Σ(DᵢCᵢ) / 2n</span>
+      </div>
+      <div style="font-size:0.72rem;color:#aaa;font-family:var(--mono);">Dᵢ = annual demand of product i &nbsp;|&nbsp; Cᵢ = unit cost of product i &nbsp;|&nbsp; sᵢ = product-specific order cost &nbsp;|&nbsp; S = fixed common order cost &nbsp;|&nbsp; h = holding fraction &nbsp;|&nbsp; n* = optimal common order frequency &nbsp;|&nbsp; TC = total annual cost &nbsp;|&nbsp; All products share one common order frequency n*</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Common Parameters</div>
+      <div class="input-grid" style="grid-template-columns:1fr 1fr 1fr;">
+        <div class="field">
+          <label>Fixed Ordering Cost (S)</label>
+          <span class="hint">₹ / order</span>
+          <input type="number" id="jt-S" placeholder="e.g. 500" min="0" step="any">
+          <span class="err-msg" id="err-jt-S">Enter ≥ 0.</span>
+        </div>
+        <div class="field">
+          <label>Holding Fraction (h)</label>
+          <span class="hint">fraction of unit cost / yr</span>
+          <input type="number" id="jt-h" placeholder="e.g. 0.2" min="0.0001" step="any">
+          <span class="err-msg" id="err-jt-h">Enter a positive value.</span>
+        </div>
+        <div class="field">
+          <label style="color:var(--muted);font-weight:300;font-size:0.75rem;">Note</label>
+          <span class="hint">&nbsp;</span>
+          <div style="padding:0.55rem 0; font-size:0.78rem; color:var(--muted);">hCᵢ = h × Cᵢ (unit cost per product). Enter Cᵢ per product below.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Product Parameters</div>
+      <div id="jt-product-rows"></div>
+      <div class="btn-row">
+        <button class="btn-add" onclick="addJtProduct()">+ Add Product</button>
+      </div>
+    </div>
+
+    <div class="btn-row" style="margin-bottom:1.5rem;">
+      <button class="btn-primary" onclick="calcJoint()">Calculate Joint Order</button>
+      <button class="btn-ghost" onclick="resetJoint()">Reset</button>
+    </div>
+
+    <div id="jt-results" style="display:none;">
+      <!-- Hero metrics -->
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.75rem;margin-bottom:1rem;">
+        <div class="eoq-hero" style="margin-bottom:0;flex-direction:column;align-items:flex-start;gap:0.2rem;">
+          <span class="eoq-label">Optimal Frequency (n*)</span>
+          <span class="eoq-value" id="jt-n-val">—</span>
+          <span class="eoq-unit">orders / year</span>
+        </div>
+        <div class="metric total" style="border-radius:8px;padding:1.25rem 1.5rem;">
+          <span class="metric-label">Total Annual Cost (TC)</span>
+          <span class="metric-value" id="jt-tc-val" style="font-size:1.4rem;">—</span>
+          <span class="metric-sub">OC + HC</span>
+        </div>
+        <div class="metric cycle" style="border-radius:8px;padding:1.25rem 1.5rem;">
+          <span class="metric-label">Cycle Time</span>
+          <span class="metric-value" id="jt-ct-val" style="font-size:1.4rem;">—</span>
+          <span class="metric-sub">365 / n* days</span>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;margin-bottom:1rem;">
+        <div class="metric ordering">
+          <span class="metric-label">Annual Ordering Cost</span>
+          <span class="metric-value" id="jt-oc-val">—</span>
+          <span class="metric-sub">(S+Σsᵢ) × n*</span>
+        </div>
+        <div class="metric holding">
+          <span class="metric-label">Annual Holding Cost</span>
+          <span class="metric-value" id="jt-hc-val">—</span>
+          <span class="metric-sub">h·Σ(DᵢCᵢ) / 2n*</span>
+        </div>
+      </div>
+
+      <!-- Per-product table -->
+      <div class="card">
+        <div class="card-title">Per-Product Results</div>
+        <div style="overflow-x:auto;">
+          <table class="mp-results-table">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Dᵢ</th>
+                <th>Cᵢ (₹)</th>
+                <th>sᵢ (₹)</th>
+                <th>hCᵢ (₹/unit/yr)</th>
+                <th>Qᵢ* = Dᵢ/n*</th>
+                <th>HC (₹)</th>
+                <th>OC (₹)</th>
+                <th>TC (₹)</th>
+              </tr>
+            </thead>
+            <tbody id="jt-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Derivation -->
+      <div class="card">
+        <div class="card-title">Step-by-Step Derivation</div>
+        <table class="deriv-table">
+          <thead id="jt-deriv-head"><tr><th>Step</th><th>Item</th><th>Common</th></tr></thead>
+          <tbody id="jt-deriv-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════
+       MODEL 4: Joint Orders — Selected Subset (Multipliers)
+  ════════════════════════════════════ -->
+  <div id="model-subset" style="display:none;">
+    <div class="model-badge"><span class="dot"></span>Model 04 · Selected Subset, Multipliers<span class="line"></span></div>
+    <div class="formula-banner" style="flex-direction:column; align-items:flex-start; gap:0.6rem;">
+      <div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;">
+        <span class="formula-label">Step 1 — Find i*</span>
+        <span class="formula-eq">n̄ᵢ = <em>√</em> [ hCᵢDᵢ / 2(S + sᵢ) ]</span>
+      </div>
+      <div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;">
+        <span class="formula-label">Step 2 &amp; 3 — Multipliers</span>
+        <span class="formula-eq">n̄̄ᵢ = <em>√</em>[hCᵢDᵢ/2sᵢ] &nbsp;→&nbsp; mᵢ = ⌈ n̄* / n̄̄ᵢ ⌉</span>
+      </div>
+      <div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;">
+        <span class="formula-label">Step 4 — Base Frequency</span>
+        <span class="formula-eq">n = <em>√</em> [ Σ hCᵢmᵢDᵢ / 2(S + Σ sᵢ/mᵢ) ]</span>
+      </div>
+      <div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;">
+        <span class="formula-label">Step 5 — Total Cost</span>
+        <span class="formula-eq">TC = nS + Σ nᵢsᵢ + Σ (Dᵢ/2nᵢ)hCᵢ</span>
+      </div>
+      <div style="font-size:0.72rem;color:#aaa;font-family:var(--mono);">Dᵢ = annual demand of product i &nbsp;|&nbsp; Cᵢ = unit cost of product i &nbsp;|&nbsp; sᵢ = product-specific order cost &nbsp;|&nbsp; S = fixed common order cost &nbsp;|&nbsp; h = holding fraction &nbsp;|&nbsp; mᵢ = order multiplier of product i &nbsp;|&nbsp; n = base order frequency &nbsp;|&nbsp; nᵢ = order frequency of product i &nbsp;|&nbsp; TC = total annual cost &nbsp;|&nbsp; i* = most frequently ordered product (base item, mᵢ*=1) &nbsp;|&nbsp; nᵢ = n / mᵢ</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Common Parameters</div>
+      <div class="input-grid" style="grid-template-columns:1fr 1fr;">
+        <div class="field">
+          <label>Fixed Ordering Cost (S)</label>
+          <span class="hint">₹ / order (common to all products)</span>
+          <input type="number" id="ss-S" placeholder="e.g. 500" min="0" step="any">
+          <span class="err-msg" id="err-ss-S">Enter a non-negative value.</span>
+        </div>
+        <div class="field">
+          <label>Holding Fraction (h)</label>
+          <span class="hint">fraction of unit cost / yr</span>
+          <input type="number" id="ss-h" placeholder="e.g. 0.2" min="0.0001" step="any">
+          <span class="err-msg" id="err-ss-h">Enter a positive value.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Product Parameters</div>
+      <div id="ss-product-rows"></div>
+      <div class="btn-row">
+        <button class="btn-add" onclick="addSsProduct()">+ Add Product</button>
+      </div>
+    </div>
+
+    <div class="btn-row" style="margin-bottom:1.5rem;">
+      <button class="btn-primary" onclick="calcSubset()">Calculate Selected-Subset Policy</button>
+      <button class="btn-ghost" onclick="resetSubset()">Reset</button>
+    </div>
+
+    <div id="ss-results" style="display:none;">
+      <!-- Hero metrics -->
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.75rem;margin-bottom:1rem;">
+        <div class="eoq-hero" style="margin-bottom:0;flex-direction:column;align-items:flex-start;gap:0.2rem;">
+          <span class="eoq-label">Base Frequency (n)</span>
+          <span class="eoq-value" id="ss-n-val">—</span>
+          <span class="eoq-unit">orders / year</span>
+        </div>
+        <div class="metric total" style="border-radius:8px;padding:1.25rem 1.5rem;">
+          <span class="metric-label">Total Annual Cost (TC)</span>
+          <span class="metric-value" id="ss-tc-val" style="font-size:1.4rem;">—</span>
+          <span class="metric-sub">nS + Σnᵢsᵢ + Σ(Dᵢ/2nᵢ)hCᵢ</span>
+        </div>
+        <div class="metric cycle" style="border-radius:8px;padding:1.25rem 1.5rem;">
+          <span class="metric-label">Base Item</span>
+          <span class="metric-value" id="ss-istar-val" style="font-size:1.4rem;">—</span>
+          <span class="metric-sub">most frequently ordered (i*)</span>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.75rem;margin-bottom:1rem;">
+        <div class="metric ordering">
+          <span class="metric-label">Annual Major Order Cost</span>
+          <span class="metric-value" id="ss-majoroc-val">—</span>
+          <span class="metric-sub">n × S</span>
+        </div>
+        <div class="metric holding">
+          <span class="metric-label">Annual Minor Order Cost</span>
+          <span class="metric-value" id="ss-minoroc-val">—</span>
+          <span class="metric-sub">Σ nᵢ × sᵢ</span>
+        </div>
+        <div class="metric orders">
+          <span class="metric-label">Annual Holding Cost</span>
+          <span class="metric-value" id="ss-hc-val">—</span>
+          <span class="metric-sub">Σ (Dᵢ/2nᵢ) × hCᵢ</span>
+        </div>
+      </div>
+
+      <!-- Per-product table -->
+      <div class="card">
+        <div class="card-title">Per-Product Results</div>
+        <div style="overflow-x:auto;">
+          <table class="mp-results-table">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Dᵢ</th>
+                <th>Cᵢ (₹)</th>
+                <th>sᵢ (₹)</th>
+                <th>n̄ᵢ (step 1)</th>
+                <th>mᵢ</th>
+                <th>nᵢ = n/mᵢ</th>
+                <th>Qᵢ = Dᵢ/nᵢ</th>
+                <th>HC (₹)</th>
+                <th>OC (₹)</th>
+                <th>TC (₹)</th>
+              </tr>
+            </thead>
+            <tbody id="ss-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Derivation -->
+      <div class="card">
+        <div class="card-title">Step-by-Step Derivation</div>
+        <table class="deriv-table">
+          <thead id="ss-deriv-head"><tr><th>Step</th><th>Item</th><th>Common</th></tr></thead>
+          <tbody id="ss-deriv-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /page -->
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+// ── Utilities ──
+let chartInstance = null;
+let productCount = 0;
+
+function fmt(n, d=2) { return (+n).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d}); }
+function fmtN(n)     { return (+n).toLocaleString('en-IN',{minimumFractionDigits:0,maximumFractionDigits:2}); }
+
+function val(id, allowZero=false) {
+  const v = parseFloat(document.getElementById(id).value);
+  return (!isNaN(v) && (allowZero ? v >= 0 : v > 0)) ? v : null;
+}
+
+function markErr(id, errId, allowZero=false) {
+  const v = parseFloat(document.getElementById(id).value);
+  const ok = !isNaN(v) && (allowZero ? v >= 0 : v > 0);
+  document.getElementById(id).classList.toggle('error', !ok);
+  if(document.getElementById(errId)) document.getElementById(errId).style.display = ok ? 'none' : 'block';
+  return ok ? v : null;
+}
+
+// ══════════════════════════════════════════════
+// MODEL 1 — Basic EOQ
+// ══════════════════════════════════════════════
+function calcBasic() {
+  const D = markErr('demand','err-demand');
+  const S = markErr('ordering','err-ordering');
+  const h = markErr('holding','err-holding');
+  const P = markErr('price','err-price');
+  if (!D || !S || !h || !P) return;
+  const H = h * P;
+
+  const EOQ = Math.sqrt((2*D*S)/H);
+  const OC  = (D/EOQ)*S, HC=(EOQ/2)*H, TC=OC+HC;
+  const N   = D/EOQ, CT=(EOQ/D)*365, AI=EOQ/2;
+
+  document.getElementById('eoq-val').textContent = fmt(EOQ);
+  document.getElementById('m-oc').textContent = '₹ '+fmt(OC);
+  document.getElementById('m-hc').textContent = '₹ '+fmt(HC);
+  document.getElementById('m-tc').textContent = '₹ '+fmt(TC);
+  document.getElementById('m-no').textContent = fmt(N);
+  document.getElementById('m-ct').textContent = fmt(CT,1)+' days';
+  document.getElementById('m-ai').textContent = fmt(AI)+' units';
+
+  const rows = [
+    ['1','Annual Demand','Given',`${fmtN(D)} units`],
+    ['2','Ordering Cost (S)','Given',`₹ ${fmt(S)}`],
+    ['3','Holding Fraction (h)','Given',fmt(h,4)],
+    ['4','Unit Cost (C)','Given',`₹ ${fmt(P)}`],
+    ['5','Holding Cost (H)','h × C',`₹ ${fmt(H)} / unit / yr`],
+    ['6','2DS','2 × D × S',fmtN(2*D*S)],
+    ['7','2DS / H','2DS ÷ H',fmtN((2*D*S)/H)],
+    ['8','EOQ','√(2DS/H)',`${fmt(EOQ)} units`],
+    ['9','Orders per year','D / EOQ',fmt(N,4)],
+    ['10','Cycle time','(EOQ/D) × 365',`${fmt(CT,1)} days`],
+    ['11','Average inventory','EOQ / 2',`${fmt(AI)} units`],
+    ['12','Annual ordering cost','(D/EOQ) × S',`₹ ${fmt(OC)}`],
+    ['13','Annual holding cost','(EOQ/2) × H',`₹ ${fmt(HC)}`],
+    ['14','Total inventory cost','OC + HC',`₹ ${fmt(TC)}`],
+  ];
+  document.getElementById('deriv-body').innerHTML = rows.map(([s,i,f,v])=>
+    `<tr><td class="tag">${s}</td><td>${i}</td><td class="formula-cell">${f}</td><td class="val">${v}</td></tr>`
+  ).join('');
+
+  // Chart
+  const qMin=EOQ*0.15, qMax=EOQ*3.5, steps=120;
+  const labels=[], ocD=[], hcD=[], tcD=[];
+  for(let i=0;i<=steps;i++){
+    const q=qMin+(qMax-qMin)*(i/steps);
+    labels.push(Math.round(q)); ocD.push(+((D/q)*S).toFixed(2)); hcD.push(+((q/2)*H).toFixed(2)); tcD.push(+((D/q)*S+(q/2)*H).toFixed(2));
+  }
+  if(chartInstance) chartInstance.destroy();
+  chartInstance = new Chart(document.getElementById('costChart').getContext('2d'),{
+    type:'line',
+    data:{ labels, datasets:[
+      {label:'Total Cost',data:tcD,borderColor:'#991B1B',backgroundColor:'rgba(153,27,27,0.06)',borderWidth:2,pointRadius:0,tension:0.4},
+      {label:'Ordering Cost',data:ocD,borderColor:'#92400E',backgroundColor:'transparent',borderWidth:1.5,pointRadius:0,tension:0.4,borderDash:[5,3]},
+      {label:'Holding Cost',data:hcD,borderColor:'#166534',backgroundColor:'transparent',borderWidth:1.5,pointRadius:0,tension:0.4,borderDash:[5,3]},
+    ]},
+    options:{
+      responsive:true, interaction:{mode:'index',intersect:false},
+      plugins:{
+        legend:{position:'top',labels:{font:{family:"'IBM Plex Mono',monospace",size:11},boxWidth:14}},
+        tooltip:{callbacks:{title:(it)=>`Q = ${it[0].label} units`,label:(it)=>` ${it.dataset.label}: ₹ ${fmt(it.raw)}`},titleFont:{family:"'IBM Plex Mono',monospace"},bodyFont:{family:"'IBM Plex Mono',monospace",size:11}}
+      },
+      scales:{
+        x:{title:{display:true,text:'Order Quantity (Q)',font:{family:"'IBM Plex Mono',monospace",size:11}},ticks:{font:{family:"'IBM Plex Mono',monospace",size:10},maxTicksLimit:10},grid:{color:'#E0DDD6'}},
+        y:{title:{display:true,text:'Annual Cost (₹)',font:{family:"'IBM Plex Mono',monospace",size:11}},ticks:{font:{family:"'IBM Plex Mono',monospace",size:10},callback:v=>'₹'+fmt(v,0)},grid:{color:'#E0DDD6'}}
+      }
+    }
+  });
+  document.getElementById('results').style.display='block';
+  document.getElementById('results').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function resetBasic() {
+  ['demand','ordering','holding','price'].forEach(id=>{
+    document.getElementById(id).value=''; document.getElementById(id).classList.remove('error');
+  });
+  ['err-demand','err-ordering','err-holding','err-price'].forEach(id=>{ document.getElementById(id).style.display='none'; });
+  document.getElementById('results').style.display='none';
+  if(chartInstance){chartInstance.destroy();chartInstance=null;}
+}
+
+// ══════════════════════════════════════════════
+// MODEL 2 — Multi-Product Independent
+// ══════════════════════════════════════════════
+function addProduct() {
+  productCount++;
+  const idx = productCount;
+  const div = document.createElement('div');
+  div.className = 'product-row';
+  div.id = `prow-${idx}`;
+  div.innerHTML = `
+    <div class="product-row-header">
+      <span class="product-tag">Product ${idx}</span>
+      ${idx > 1 ? `<button class="btn-remove" onclick="removeProduct(${idx})">Remove</button>` : ''}
+    </div>
+    <div class="product-grid">
+      <div class="field">
+        <label>Name <span style="color:var(--muted);font-weight:300">(optional)</span></label>
+        <span class="hint">label for results table</span>
+        <input type="text" id="p${idx}-name" placeholder="e.g. SKU-A" style="font-family:var(--sans);">
+      </div>
+      <div class="field">
+        <label>Annual Demand (Dᵢ)</label>
+        <span class="hint">units / year</span>
+        <input type="number" id="p${idx}-D" placeholder="e.g. 5000" min="0.01" step="any">
+        <span class="err-msg" id="err-p${idx}-D">Required.</span>
+      </div>
+      <div class="field">
+        <label>Product Order Cost (sᵢ)</label>
+        <span class="hint">₹ / order (product-specific)</span>
+        <input type="number" id="p${idx}-s" placeholder="e.g. 100" min="0" step="any" value="0">
+        <span class="err-msg" id="err-p${idx}-s">Enter ≥ 0.</span>
+      </div>
+      <div class="field">
+        <label>Unit Cost (Cᵢ)</label>
+        <span class="hint">₹ / unit</span>
+        <input type="number" id="p${idx}-H" placeholder="e.g. 50" min="0.01" step="any">
+        <span class="err-msg" id="err-p${idx}-H">Required.</span>
+      </div>
+    </div>
+  `;
+  document.getElementById('product-rows').appendChild(div);
+}
+
+function removeProduct(idx) {
+  const el = document.getElementById(`prow-${idx}`);
+  if(el) el.remove();
+}
+
+function resetMulti() {
+  document.getElementById('mp-S').value = '';
+  document.getElementById('mp-S').classList.remove('error');
+  document.getElementById('err-mp-S').style.display = 'none';
+  document.getElementById('mp-h').value = '';
+  document.getElementById('mp-h').classList.remove('error');
+  document.getElementById('err-mp-h').style.display = 'none';
+  document.getElementById('product-rows').innerHTML = '';
+  productCount = 0;
+  document.getElementById('mp-results').style.display = 'none';
+  addProduct(); // start fresh with one row
+}
+
+function calcMulti() {
+  // Validate common S
+  const Sval = parseFloat(document.getElementById('mp-S').value);
+  const Sok = !isNaN(Sval) && Sval >= 0;
+  document.getElementById('mp-S').classList.toggle('error', !Sok);
+  document.getElementById('err-mp-S').style.display = Sok ? 'none' : 'block';
+  if(!Sok) return;
+  const S = Sval;
+
+  // Validate common holding fraction h
+  const h = markErr('mp-h', 'err-mp-h');
+  if(h === null) return;
+
+  // Collect product rows currently in DOM
+  const rows = document.querySelectorAll('#product-rows .product-row');
+  if(rows.length === 0) { alert('Add at least one product.'); return; }
+
+  const products = [];
+  let valid = true;
+  rows.forEach(row => {
+    const id = row.id.replace('prow-','');
+    const D = markErr(`p${id}-D`, `err-p${id}-D`);
+    const si = markErr(`p${id}-s`, `err-p${id}-s`, true);
+    const C = markErr(`p${id}-H`, `err-p${id}-H`);
+    const nameEl = document.getElementById(`p${id}-name`);
+    const name = (nameEl && nameEl.value.trim()) ? nameEl.value.trim() : `Product ${id}`;
+    if(D === null || si === null || C === null) { valid = false; return; }
+    products.push({id, name, D, si, C});
+  });
+  if(!valid) return;
+
+  // Compute
+  let grandOC=0, grandHC=0, grandTC=0;
+  const computed = products.map(p => {
+    const H = h * p.C;
+    const Stot = S + p.si;
+    const Q = Math.sqrt((2 * p.D * Stot) / H);
+    const n = Math.sqrt((H * p.D) / (2 * Stot));
+    const OC = (p.D / Q) * Stot;
+    const HC = (Q / 2) * H;
+    const TC = OC + HC;
+    grandOC += OC; grandHC += HC; grandTC += TC;
+    return {...p, H, Stot, Q, n, OC, HC, TC};
+  });
+
+  // Hero metrics
+  document.getElementById('mp-oc-val').textContent = '₹ ' + fmt(grandOC);
+  document.getElementById('mp-hc-val').textContent = '₹ ' + fmt(grandHC);
+  document.getElementById('mp-tc-val').textContent = '₹ ' + fmt(grandTC);
+
+  // Results table
+  document.getElementById('mp-tbody').innerHTML = computed.map(c =>
+    `<tr>
+      <td>${c.name}</td>
+      <td>${fmtN(c.D)}</td>
+      <td>₹${fmt(c.si)}</td>
+      <td>₹${fmt(c.Stot)}</td>
+      <td>₹${fmt(c.H)}</td>
+      <td class="highlight">${fmt(c.Q)}</td>
+      <td class="highlight">${fmt(c.n,4)}</td>
+      <td>₹${fmt(c.OC)}</td>
+      <td>₹${fmt(c.HC)}</td>
+      <td>₹${fmt(c.TC)}</td>
+    </tr>`
+  ).join('') +
+  `<tr>
+    <td>TOTAL</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td>
+    <td>₹${fmt(grandOC)}</td><td>₹${fmt(grandHC)}</td><td>₹${fmt(grandTC)}</td>
+  </tr>`;
+
+  // Derivation — pivoted: Item | Common | one column per product
+  const commonRows = [
+    ['Fixed Common Order Cost (S)', `₹ ${fmt(S)}`],
+    ['Holding Fraction (h)',        fmt(h,4)],
+  ];
+  const productStepDefs = [
+    { label: 'Annual Demand (Dᵢ)',        get: c => `${fmtN(c.D)} units` },
+    { label: 'Product Order Cost (sᵢ)',   get: c => `₹ ${fmt(c.si)}` },
+    { label: 'Unit Cost (Cᵢ)',            get: c => `₹ ${fmt(c.C)}` },
+    { label: 'Holding Cost (hCᵢ)',        get: c => `h × Cᵢ = ₹ ${fmt(c.H)} / unit / yr` },
+    { label: 'S + sᵢ',                    get: c => `S + sᵢ = ₹ ${fmt(c.Stot)}` },
+    { label: '2Dᵢ(S+sᵢ)',                 get: c => `2 × Dᵢ × (S+sᵢ) = ${fmtN(2*c.D*c.Stot)}` },
+    { label: '2Dᵢ(S+sᵢ) / hCᵢ',           get: c => `÷ hCᵢ = ${fmtN((2*c.D*c.Stot)/c.H)}` },
+    { label: 'Q*ᵢ',                       get: c => `√[2Dᵢ(S+sᵢ)/hCᵢ] = ${fmt(c.Q)} units` },
+    { label: 'n*ᵢ',                       get: c => `√[hCᵢDᵢ / 2(S+sᵢ)] = ${fmt(c.n,4)} orders/yr` },
+    { label: 'Annual Ordering Cost',      get: c => `(Dᵢ/Q*ᵢ) × (S+sᵢ) = ₹ ${fmt(c.OC)}` },
+    { label: 'Annual Holding Cost',       get: c => `(Q*ᵢ/2) × hCᵢ = ₹ ${fmt(c.HC)}` },
+    { label: 'Total Cost (product)',      get: c => `OC + HC = ₹ ${fmt(c.TC)}` },
+  ];
+
+  // Header: Item | Common | <product names>
+  document.getElementById('mp-deriv-head').innerHTML =
+    `<tr><th>Item</th><th>Common</th>${computed.map(c=>`<th>${c.name}</th>`).join('')}</tr>`;
+
+  let derivHtml = commonRows.map(([item,v]) =>
+    `<tr>
+      <td>${item}</td>
+      <td class="val">${v}</td>
+      ${computed.map(()=>`<td>—</td>`).join('')}
+    </tr>`
+  ).join('');
+
+  derivHtml += productStepDefs.map(def =>
+    `<tr>
+      <td>${def.label}</td>
+      <td>—</td>
+      ${computed.map(c=>`<td class="formula-cell">${def.get(c)}</td>`).join('')}
+    </tr>`
+  ).join('');
+
+  document.getElementById('mp-deriv-body').innerHTML = derivHtml;
+
+  document.getElementById('mp-results').style.display = 'block';
+  document.getElementById('mp-results').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+// ══════════════════════════════════════════════
+// MODEL 3 — Joint Orders
+// ══════════════════════════════════════════════
+let jtProductCount = 0;
+
+function addJtProduct() {
+  jtProductCount++;
+  const idx = jtProductCount;
+  const div = document.createElement('div');
+  div.className = 'product-row';
+  div.id = `jtrow-${idx}`;
+  div.innerHTML = `
+    <div class="product-row-header">
+      <span class="product-tag">Product ${idx}</span>
+      ${idx > 1 ? `<button class="btn-remove" onclick="removeJtProduct(${idx})">Remove</button>` : ''}
+    </div>
+    <div class="product-grid">
+      <div class="field">
+        <label>Name <span style="color:var(--muted);font-weight:300">(optional)</span></label>
+        <span class="hint">label for table</span>
+        <input type="text" id="jt${idx}-name" placeholder="e.g. SKU-A" style="font-family:var(--sans);">
+      </div>
+      <div class="field">
+        <label>Annual Demand (Dᵢ)</label>
+        <span class="hint">units / year</span>
+        <input type="number" id="jt${idx}-D" placeholder="e.g. 5000" min="0.01" step="any">
+        <span class="err-msg" id="err-jt${idx}-D">Required.</span>
+      </div>
+      <div class="field">
+        <label>Unit Cost (Cᵢ)</label>
+        <span class="hint">₹ / unit</span>
+        <input type="number" id="jt${idx}-C" placeholder="e.g. 50" min="0.01" step="any">
+        <span class="err-msg" id="err-jt${idx}-C">Required.</span>
+      </div>
+      <div class="field">
+        <label>Product Order Cost (sᵢ)</label>
+        <span class="hint">₹ / order</span>
+        <input type="number" id="jt${idx}-s" placeholder="e.g. 100" min="0" step="any" value="0">
+        <span class="err-msg" id="err-jt${idx}-s">Enter ≥ 0.</span>
+      </div>
+    </div>
+  `;
+  document.getElementById('jt-product-rows').appendChild(div);
+}
+
+function removeJtProduct(idx) {
+  const el = document.getElementById(`jtrow-${idx}`);
+  if(el) el.remove();
+}
+
+function resetJoint() {
+  ['jt-S','jt-h'].forEach(id => {
+    document.getElementById(id).value = '';
+    document.getElementById(id).classList.remove('error');
+  });
+  ['err-jt-S','err-jt-h'].forEach(id => { document.getElementById(id).style.display='none'; });
+  document.getElementById('jt-product-rows').innerHTML = '';
+  jtProductCount = 0;
+  document.getElementById('jt-results').style.display = 'none';
+  addJtProduct();
+}
+
+function calcJoint() {
+  const S  = markErr('jt-S',  'err-jt-S',  true);
+  const h  = markErr('jt-h',  'err-jt-h',  false);
+  if(S === null || h === null) return;
+
+  const rows = document.querySelectorAll('#jt-product-rows .product-row');
+  if(rows.length === 0) { alert('Add at least one product.'); return; }
+
+  const products = [];
+  let valid = true;
+  rows.forEach(row => {
+    const id = row.id.replace('jtrow-','');
+    const D  = markErr(`jt${id}-D`, `err-jt${id}-D`);
+    const C  = markErr(`jt${id}-C`, `err-jt${id}-C`);
+    const si = markErr(`jt${id}-s`, `err-jt${id}-s`, true);
+    const nameEl = document.getElementById(`jt${id}-name`);
+    const name = (nameEl && nameEl.value.trim()) ? nameEl.value.trim() : `Product ${id}`;
+    if(!D || !C || si === null) { valid = false; return; }
+    products.push({id, name, D, C, si});
+  });
+  if(!valid) return;
+
+  const sumDiCi = products.reduce((acc, p) => acc + p.D * p.C, 0);
+  const sumSi   = products.reduce((acc, p) => acc + p.si, 0);
+  const Stot    = S + sumSi;
+
+  // n* = √[ h·Σ(DᵢCᵢ) / 2(S+Σsᵢ) ]
+  const nStar = Math.sqrt((h * sumDiCi) / (2 * Stot));
+  const OC    = Stot * nStar;
+  const HC    = (h * sumDiCi) / (2 * nStar);
+  const TC    = OC + HC;
+  const CT    = 365 / nStar;
+
+  // Hero metrics
+  document.getElementById('jt-n-val').textContent    = fmt(nStar, 4);
+  document.getElementById('jt-tc-val').textContent   = '₹ ' + fmt(TC);
+  document.getElementById('jt-ct-val').textContent   = fmt(CT, 1) + ' days';
+  document.getElementById('jt-oc-val').textContent   = '₹ ' + fmt(OC);
+  document.getElementById('jt-hc-val').textContent   = '₹ ' + fmt(HC);
+
+  // Per-product table
+  let grandHC = 0;
+  document.getElementById('jt-tbody').innerHTML = products.map(p => {
+    const hCi = h * p.C;
+    const Qi  = p.D / nStar;
+    const hci_annual = (Qi / 2) * hCi;
+    grandHC += hci_annual;
+    return `<tr>
+      <td>${p.name}</td>
+      <td>${fmtN(p.D)}</td>
+      <td>₹${fmt(p.C)}</td>
+      <td>₹${fmt(p.si)}</td>
+      <td>₹${fmt(hCi)}</td>
+      <td class="highlight">${fmt(Qi)}</td>
+      <td>₹${fmt(hci_annual)}</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>`;
+  }).join('') +
+  `<tr>
+    <td>TOTAL</td><td>—</td><td>—</td><td>—</td>
+    <td>—</td><td>—</td>
+    <td>₹${fmt(grandHC)}</td>
+    <td>₹${fmt(OC)}</td>
+    <td>₹${fmt(TC)}</td>
+  </tr>`;
+
+  // Derivation — pivoted: Step | Item | Common | one column per product
+  const commonRows = [
+    ['1',  'Fixed Order Cost (S)',           `₹ ${fmt(S)}`],
+    ['2',  'Holding Fraction (h)',           fmt(h,4)],
+    ['3',  'Sum of product order costs (Σsᵢ)', `₹ ${fmt(sumSi)}`],
+    ['4',  'Total order cost per order',     `S + Σsᵢ = ₹ ${fmt(Stot)}`],
+    ['5',  'Σ(DᵢCᵢ)',                        fmtN(sumDiCi)],
+    ['6',  'h × Σ(DᵢCᵢ)',                    fmtN(h * sumDiCi)],
+    ['7',  '2 × (S + Σsᵢ)',                  fmtN(2 * Stot)],
+    ['8',  'Ratio for n*',                   fmt((h * sumDiCi)/(2*Stot),6)],
+    ['9',  'Optimal Frequency n*',           `√[ h·Σ(DᵢCᵢ) / 2(S+Σsᵢ) ] = ${fmt(nStar,4)} orders/yr`],
+    ['10', 'Cycle Time',                     `365 / n* = ${fmt(CT,1)} days`],
+    ['11', 'Annual Ordering Cost',           `(S+Σsᵢ) × n* = ₹ ${fmt(OC)}`],
+    ['12', 'Annual Holding Cost',            `h·Σ(DᵢCᵢ) / (2n*) = ₹ ${fmt(HC)}`],
+    ['13', 'Total Annual Cost (TC)',         `OC + HC = ₹ ${fmt(TC)}`],
+  ];
+
+  // Header: Step | Item | Common | <product names>
+  document.getElementById('jt-deriv-head').innerHTML =
+    `<tr><th>Step</th><th>Item</th><th>Common</th>${products.map(p=>`<th>${p.name}</th>`).join('')}</tr>`;
+
+  let derivHtml = commonRows.map(([s,item,v]) =>
+    `<tr>
+      <td class="tag">${s}</td>
+      <td>${item}</td>
+      <td class="val">${v}</td>
+      ${products.map(()=>`<td>—</td>`).join('')}
+    </tr>`
+  ).join('');
+
+  derivHtml += `<tr>
+    <td class="tag">14</td>
+    <td>Lot Size (Qᵢ* = Dᵢ/n*)</td>
+    <td>—</td>
+    ${products.map(p => {
+      const Qi = p.D / nStar;
+      return `<td class="formula-cell">${fmtN(p.D)} / ${fmt(nStar,4)} = ${fmt(Qi)} units</td>`;
+    }).join('')}
+  </tr>`;
+
+  document.getElementById('jt-deriv-body').innerHTML = derivHtml;
+
+  document.getElementById('jt-results').style.display = 'block';
+  document.getElementById('jt-results').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+// ══════════════════════════════════════════════
+// MODEL 4 — Joint Orders, Selected Subset (Multipliers)
+// ══════════════════════════════════════════════
+let ssProductCount = 0;
+
+function addSsProduct() {
+  ssProductCount++;
+  const idx = ssProductCount;
+  const div = document.createElement('div');
+  div.className = 'product-row';
+  div.id = `ssrow-${idx}`;
+  div.innerHTML = `
+    <div class="product-row-header">
+      <span class="product-tag">Product ${idx}</span>
+      ${idx > 1 ? `<button class="btn-remove" onclick="removeSsProduct(${idx})">Remove</button>` : ''}
+    </div>
+    <div class="product-grid">
+      <div class="field">
+        <label>Name <span style="color:var(--muted);font-weight:300">(optional)</span></label>
+        <span class="hint">label for table</span>
+        <input type="text" id="ss${idx}-name" placeholder="e.g. SKU-A" style="font-family:var(--sans);">
+      </div>
+      <div class="field">
+        <label>Annual Demand (Dᵢ)</label>
+        <span class="hint">units / year</span>
+        <input type="number" id="ss${idx}-D" placeholder="e.g. 5000" min="0.01" step="any">
+        <span class="err-msg" id="err-ss${idx}-D">Required.</span>
+      </div>
+      <div class="field">
+        <label>Unit Cost (Cᵢ)</label>
+        <span class="hint">₹ / unit</span>
+        <input type="number" id="ss${idx}-C" placeholder="e.g. 50" min="0.01" step="any">
+        <span class="err-msg" id="err-ss${idx}-C">Required.</span>
+      </div>
+      <div class="field">
+        <label>Product Order Cost (sᵢ)</label>
+        <span class="hint">₹ / order</span>
+        <input type="number" id="ss${idx}-s" placeholder="e.g. 100" min="0.0001" step="any">
+        <span class="err-msg" id="err-ss${idx}-s">Enter a positive value.</span>
+      </div>
+    </div>
+  `;
+  document.getElementById('ss-product-rows').appendChild(div);
+}
+
+function removeSsProduct(idx) {
+  const el = document.getElementById(`ssrow-${idx}`);
+  if(el) el.remove();
+}
+
+function resetSubset() {
+  ['ss-S','ss-h'].forEach(id => {
+    document.getElementById(id).value = '';
+    document.getElementById(id).classList.remove('error');
+  });
+  ['err-ss-S','err-ss-h'].forEach(id => { document.getElementById(id).style.display='none'; });
+  document.getElementById('ss-product-rows').innerHTML = '';
+  ssProductCount = 0;
+  document.getElementById('ss-results').style.display = 'none';
+  addSsProduct();
+}
+
+function calcSubset() {
+  const S = markErr('ss-S', 'err-ss-S', true);
+  const h = markErr('ss-h', 'err-ss-h', false);
+  if(S === null || h === null) return;
+
+  const rows = document.querySelectorAll('#ss-product-rows .product-row');
+  if(rows.length === 0) { alert('Add at least one product.'); return; }
+
+  const products = [];
+  let valid = true;
+  rows.forEach(row => {
+    const id = row.id.replace('ssrow-','');
+    const D  = markErr(`ss${id}-D`, `err-ss${id}-D`);
+    const C  = markErr(`ss${id}-C`, `err-ss${id}-C`);
+    const si = markErr(`ss${id}-s`, `err-ss${id}-s`, false);
+    const nameEl = document.getElementById(`ss${id}-name`);
+    const name = (nameEl && nameEl.value.trim()) ? nameEl.value.trim() : `Product ${id}`;
+    if(!D || !C || si === null) { valid = false; return; }
+    products.push({id, name, D, C, si});
+  });
+  if(!valid) return;
+
+  // ── Step 1: n̄ᵢ = √[ hCᵢDᵢ / 2(S+sᵢ) ] — find i* (largest n̄ᵢ) ──
+  products.forEach(p => {
+    p.nbar = Math.sqrt((h * p.C * p.D) / (2 * (S + p.si)));
+  });
+  let star = products[0];
+  products.forEach(p => { if(p.nbar > star.nbar) star = p; });
+
+  // ── Step 2: n̄̄ᵢ = √[ hCᵢDᵢ / 2sᵢ ] for all products (incl. i*) ──
+  products.forEach(p => {
+    p.nbb = Math.sqrt((h * p.C * p.D) / (2 * p.si));
+  });
+
+  // ── Step 3: mᵢ = ⌈ n̄* / n̄̄ᵢ ⌉ for i ≠ i* (n̄* is i*'s Step-1 value), m_i* = 1 ──
+  products.forEach(p => {
+    if(p.id === star.id) { p.m = 1; }
+    else { p.m = Math.max(1, Math.ceil(star.nbar / p.nbb)); }
+  });
+
+  // ── Step 4: n = √[ Σ hCᵢmᵢDᵢ / 2(S + Σ sᵢ/mᵢ) ] ──
+  const sumHCmD = products.reduce((acc,p) => acc + h*p.C*p.m*p.D, 0);
+  const sumSiOverMi = products.reduce((acc,p) => acc + p.si/p.m, 0);
+  const Stot = S + sumSiOverMi;
+  const n = Math.sqrt(sumHCmD / (2 * Stot));
+
+  // ── Step 5: nᵢ = n/mᵢ, TC = nS + Σnᵢsᵢ + Σ(Dᵢ/2nᵢ)hCᵢ ──
+  let sumNiSi = 0, sumHC = 0;
+  products.forEach(p => {
+    p.ni = n / p.m;
+    p.Qi = p.D / p.ni;
+    p.hc_i = (p.D / (2 * p.ni)) * h * p.C;
+    sumNiSi += p.ni * p.si;
+    sumHC += p.hc_i;
+  });
+  const majorOC = n * S;
+  const TC = majorOC + sumNiSi + sumHC;
+
+  // Hero metrics
+  document.getElementById('ss-n-val').textContent       = fmt(n, 4);
+  document.getElementById('ss-tc-val').textContent      = '₹ ' + fmt(TC);
+  document.getElementById('ss-istar-val').textContent   = star.name;
+  document.getElementById('ss-majoroc-val').textContent = '₹ ' + fmt(majorOC);
+  document.getElementById('ss-minoroc-val').textContent = '₹ ' + fmt(sumNiSi);
+  document.getElementById('ss-hc-val').textContent      = '₹ ' + fmt(sumHC);
+
+  // Per-product table
+  document.getElementById('ss-tbody').innerHTML = products.map(p => {
+    const tag = p.id === star.id ? ` <span style="color:var(--cyan);">★</span>` : '';
+    return `<tr>
+      <td>${p.name}${tag}</td>
+      <td>${fmtN(p.D)}</td>
+      <td>₹${fmt(p.C)}</td>
+      <td>₹${fmt(p.si)}</td>
+      <td>${fmt(p.nbar,4)}</td>
+      <td class="highlight">${p.m}</td>
+      <td>${fmt(p.ni,4)}</td>
+      <td>${fmt(p.Qi)}</td>
+      <td>₹${fmt(p.hc_i)}</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>`;
+  }).join('') +
+  `<tr>
+    <td>TOTAL</td><td>—</td><td>—</td><td>—</td>
+    <td>—</td><td>—</td><td>—</td><td>—</td>
+    <td>₹${fmt(sumHC)}</td>
+    <td>₹${fmt(majorOC + sumNiSi)}</td>
+    <td>₹${fmt(TC)}</td>
+  </tr>`;
+
+  // Derivation — pivoted: Step | Item | Common | one column per product
+  document.getElementById('ss-deriv-head').innerHTML =
+    `<tr><th>Step</th><th>Item</th><th>Common</th>${products.map(p=>`<th>${p.name}</th>`).join('')}</tr>`;
+
+  const blank = products.map(()=>`<td>—</td>`).join('');
+
+  let derivHtml = '';
+  derivHtml += `<tr><td class="tag">1</td><td>Fixed Order Cost (S)</td><td class="val">₹ ${fmt(S)}</td>${blank}</tr>`;
+  derivHtml += `<tr><td class="tag">1</td><td>Holding Fraction (h)</td><td class="val">${fmt(h,4)}</td>${blank}</tr>`;
+
+  derivHtml += `<tr>
+    <td class="tag">1</td>
+    <td>n̄ᵢ</td>
+    <td>—</td>
+    ${products.map(p => `<td class="formula-cell">√[hCᵢDᵢ / 2(S+sᵢ)] = ${fmt(p.nbar,4)} orders/yr</td>`).join('')}
+  </tr>`;
+
+  derivHtml += `<tr><td class="tag">1</td><td>Most frequently ordered (i*)</td><td class="val">${star.name}</td>${blank}</tr>`;
+
+  derivHtml += `<tr>
+    <td class="tag">2</td>
+    <td>n̄̄ᵢ</td>
+    <td>—</td>
+    ${products.map(p => `<td class="formula-cell">√[hCᵢDᵢ / 2sᵢ] = ${fmt(p.nbb,4)} orders/yr</td>`).join('')}
+  </tr>`;
+
+  derivHtml += `<tr>
+    <td class="tag">3</td>
+    <td>mᵢ</td>
+    <td>—</td>
+    ${products.map(p => {
+      const cell = p.id === star.id
+        ? `m_i* = 1 → 1`
+        : `⌈ n̄* / n̄̄ᵢ ⌉ = ⌈${fmt(star.nbar,4)}/${fmt(p.nbb,4)}⌉ = ${p.m}`;
+      return `<td class="formula-cell">${cell}</td>`;
+    }).join('')}
+  </tr>`;
+
+  derivHtml += `<tr><td class="tag">4</td><td>Σ hCᵢmᵢDᵢ</td><td class="val">${fmtN(sumHCmD)}</td>${blank}</tr>`;
+  derivHtml += `<tr><td class="tag">4</td><td>Σ sᵢ/mᵢ</td><td class="val">${fmt(sumSiOverMi)}</td>${blank}</tr>`;
+  derivHtml += `<tr><td class="tag">4</td><td>S + Σ sᵢ/mᵢ</td><td class="val">₹ ${fmt(Stot)}</td>${blank}</tr>`;
+  derivHtml += `<tr><td class="tag">4</td><td>Base Frequency (n)</td><td class="val">√[ ΣhCᵢmᵢDᵢ / 2(S+Σsᵢ/mᵢ) ] = ${fmt(n,4)} orders/yr</td>${blank}</tr>`;
+
+  derivHtml += `<tr>
+    <td class="tag">5</td>
+    <td>nᵢ = n/mᵢ</td>
+    <td>—</td>
+    ${products.map(p => `<td class="formula-cell">${fmt(n,4)} / ${p.m} = ${fmt(p.ni,4)} orders/yr</td>`).join('')}
+  </tr>`;
+  derivHtml += `<tr>
+    <td class="tag">5</td>
+    <td>Lot Size Qᵢ = Dᵢ/nᵢ</td>
+    <td>—</td>
+    ${products.map(p => `<td class="formula-cell">${fmtN(p.D)} / ${fmt(p.ni,4)} = ${fmt(p.Qi)} units</td>`).join('')}
+  </tr>`;
+
+  derivHtml += `<tr><td class="tag">5</td><td>Annual Major Ordering Cost</td><td class="val">n × S = ₹ ${fmt(majorOC)}</td>${blank}</tr>`;
+  derivHtml += `<tr><td class="tag">5</td><td>Annual Minor Ordering Cost</td><td class="val">Σ nᵢ × sᵢ = ₹ ${fmt(sumNiSi)}</td>${blank}</tr>`;
+  derivHtml += `<tr><td class="tag">5</td><td>Annual Holding Cost</td><td class="val">Σ (Dᵢ/2nᵢ) × hCᵢ = ₹ ${fmt(sumHC)}</td>${blank}</tr>`;
+  derivHtml += `<tr><td class="tag">5</td><td>Total Annual Cost (TC)</td><td class="val">Major OC + Minor OC + HC = ₹ ${fmt(TC)}</td>${blank}</tr>`;
+
+  document.getElementById('ss-deriv-body').innerHTML = derivHtml;
+
+  document.getElementById('ss-results').style.display = 'block';
+  document.getElementById('ss-results').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+// ── Model switcher (updated) ──
+function switchModel() {
+  const m = document.getElementById('modelSelect').value;
+  document.getElementById('model-basic').style.display        = m === 'basic'        ? '' : 'none';
+  document.getElementById('model-multiproduct').style.display = m === 'multiproduct' ? '' : 'none';
+  document.getElementById('model-joint').style.display        = m === 'joint'        ? '' : 'none';
+  document.getElementById('model-subset').style.display       = m === 'subset'       ? '' : 'none';
+}
+
+// Init
+document.addEventListener('DOMContentLoaded', () => {
+  addProduct();
+  addJtProduct();
+  addSsProduct();
+});
+document.addEventListener('keydown', e => {
+  if(e.key==='Enter'){
+    const m = document.getElementById('modelSelect').value;
+    if(m==='basic') calcBasic();
+    else if(m==='multiproduct') calcMulti();
+    else if(m==='joint') calcJoint();
+    else calcSubset();
+  }
+});
+</script>
+</body>
+</html>
